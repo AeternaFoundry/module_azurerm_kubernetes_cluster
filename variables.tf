@@ -671,6 +671,38 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.api_server_access_profile == null || (v.api_server_access_profile.authorized_ip_ranges == null || (alltrue([for x in v.api_server_access_profile.authorized_ip_ranges : can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", x))])))
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.automatic_upgrade_channel == null || (contains(["patch", "rapid", "stable", "node-image"], v.automatic_upgrade_channel))
+      )
+    ])
+    error_message = "must be one of: patch, rapid, stable, node-image"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.auto_scaler_profile == null || (v.auto_scaler_profile.expander == null || (contains(["least-waste", "most-pods", "priority", "random"], v.auto_scaler_profile.expander)))
+      )
+    ])
+    error_message = "must be one of: least-waste, most-pods, priority, random"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.auto_scaler_profile == null || (v.auto_scaler_profile.max_unready_nodes == null || (v.auto_scaler_profile.max_unready_nodes >= 0))
       )
     ])
@@ -703,6 +735,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.dns_prefix == null || (can(regex("^[a-zA-Z\\d]$|^[a-zA-Z\\d][-a-zA-Z\\d]{0,52}[a-zA-Z\\d]$", v.dns_prefix)))
+      )
+    ])
+    error_message = "must begin and end with a letter or number, contain only letters, numbers, and hyphens and be between 1 and 54 characters in length"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.edge_zone == null || (length(v.edge_zone) > 0)
       )
     ])
@@ -711,10 +751,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.image_cleaner_interval_hours == null || (v.image_cleaner_interval_hours >= 24 && v.image_cleaner_interval_hours <= 2160)
       )
     ])
     error_message = "must be between 24 and 2160"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.web_app_routing == null || (v.web_app_routing.default_nginx_controller == null || (contains(["AnnotationControlled", "External", "Internal", "None"], v.web_app_routing.default_nginx_controller)))
+      )
+    ])
+    error_message = "must be one of: AnnotationControlled, External, Internal, None"
   }
   validation {
     condition = alltrue([
@@ -743,10 +799,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.linux_profile == null || (can(regex("^[A-Za-z][-A-Za-z\\d_]*$", v.linux_profile.admin_username)))
+      )
+    ])
+    error_message = "must begin with a letter, contain only letters, numbers, underscores and hyphens"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.linux_profile == null || (length(v.linux_profile.ssh_key.key_data) > 0)
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.bootstrap_profile == null || (v.bootstrap_profile.artifact_source == null || (contains(["Cache", "Direct"], v.bootstrap_profile.artifact_source)))
+      )
+    ])
+    error_message = "must be one of: Cache, Direct"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.maintenance_window == null || (v.maintenance_window.allowed == null || alltrue([for item in v.maintenance_window.allowed : (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], item.day))]))
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
   }
   validation {
     condition = alltrue([
@@ -767,10 +847,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.maintenance_window_auto_upgrade == null || (v.maintenance_window_auto_upgrade.day_of_week == null || (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], v.maintenance_window_auto_upgrade.day_of_week)))
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.maintenance_window_auto_upgrade == null || (v.maintenance_window_auto_upgrade.duration >= 4 && v.maintenance_window_auto_upgrade.duration <= 24)
       )
     ])
     error_message = "must be between 4 and 24"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.maintenance_window_auto_upgrade == null || (v.maintenance_window_auto_upgrade.week_index == null || (contains(["First", "Fourth", "Last", "Second", "Third"], v.maintenance_window_auto_upgrade.week_index)))
+      )
+    ])
+    error_message = "must be one of: First, Fourth, Last, Second, Third"
   }
   validation {
     condition = alltrue([
@@ -791,10 +887,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.maintenance_window_node_os == null || (v.maintenance_window_node_os.day_of_week == null || (contains(["Friday", "Monday", "Saturday", "Sunday", "Thursday", "Tuesday", "Wednesday"], v.maintenance_window_node_os.day_of_week)))
+      )
+    ])
+    error_message = "must be one of: Friday, Monday, Saturday, Sunday, Thursday, Tuesday, Wednesday"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.maintenance_window_node_os == null || (v.maintenance_window_node_os.duration >= 4 && v.maintenance_window_node_os.duration <= 24)
       )
     ])
     error_message = "must be between 4 and 24"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.maintenance_window_node_os == null || (v.maintenance_window_node_os.week_index == null || (contains(["First", "Fourth", "Last", "Second", "Third"], v.maintenance_window_node_os.week_index)))
+      )
+    ])
+    error_message = "must be one of: First, Fourth, Last, Second, Third"
   }
   validation {
     condition = alltrue([
@@ -823,6 +935,62 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.key_management_service == null || (v.key_management_service.key_vault_network_access == null || (contains(["Private", "Public"], v.key_management_service.key_vault_network_access)))
+      )
+    ])
+    error_message = "must be one of: Private, Public"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (contains(["azure", "kubenet", "none"], v.network_profile.network_plugin))
+      )
+    ])
+    error_message = "must be one of: azure, kubenet, none"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.network_mode == null || (contains(["bridge", "transparent"], v.network_profile.network_mode)))
+      )
+    ])
+    error_message = "must be one of: bridge, transparent"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.network_policy == null || (contains(["calico", "azure", "cilium"], v.network_profile.network_policy)))
+      )
+    ])
+    error_message = "must be one of: calico, azure, cilium"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.network_data_plane == null || (contains(["azure", "cilium"], v.network_profile.network_data_plane)))
+      )
+    ])
+    error_message = "must be one of: azure, cilium"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.network_plugin_mode == null || (contains(["overlay"], v.network_profile.network_plugin_mode)))
+      )
+    ])
+    error_message = "must be one of: overlay"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.pod_cidr == null || (can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", v.network_profile.pod_cidr))))
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.network_profile == null || (v.network_profile.pod_cidrs == null || (alltrue([for x in v.network_profile.pod_cidrs : length(x) > 0])))
       )
     ])
@@ -831,10 +999,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.service_cidr == null || (can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}(/([0-9]|[1-2][0-9]|3[0-2]))?$", v.network_profile.service_cidr))))
+      )
+    ])
+    error_message = "must start with IPV4 address and/or slash, number of bits (0-32) as prefix. Example: 127.0.0.1/8"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.network_profile == null || (v.network_profile.service_cidrs == null || (alltrue([for x in v.network_profile.service_cidrs : length(x) > 0])))
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.load_balancer_sku == null || (contains(["basic", "standard"], v.network_profile.load_balancer_sku)))
+      )
+    ])
+    error_message = "must be one of: basic, standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.outbound_type == null || (contains(["loadBalancer", "managedNATGateway", "none", "userAssignedNATGateway", "userDefinedRouting"], v.network_profile.outbound_type)))
+      )
+    ])
+    error_message = "must be one of: loadBalancer, managedNATGateway, none, userAssignedNATGateway, userDefinedRouting"
   }
   validation {
     condition = alltrue([
@@ -871,6 +1063,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.load_balancer_profile == null || (v.network_profile.load_balancer_profile.backend_pool_type == null || (contains(["NodeIP", "NodeIPConfiguration"], v.network_profile.load_balancer_profile.backend_pool_type))))
+      )
+    ])
+    error_message = "must be one of: NodeIP, NodeIPConfiguration"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.network_profile == null || (v.network_profile.nat_gateway_profile == null || (v.network_profile.nat_gateway_profile.idle_timeout_in_minutes == null || (v.network_profile.nat_gateway_profile.idle_timeout_in_minutes >= 4 && v.network_profile.nat_gateway_profile.idle_timeout_in_minutes <= 120)))
       )
     ])
@@ -883,6 +1083,30 @@ EOT
       )
     ])
     error_message = "must be between 1 and 100"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.network_profile == null || (v.network_profile.ip_versions == null || (alltrue([for x in v.network_profile.ip_versions : contains(["IPv4", "IPv6"], x)])))
+      )
+    ])
+    error_message = "must be one of: IPv4, IPv6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.node_os_upgrade_channel == null || (contains(["NodeImage", "None", "SecurityPatch", "Unmanaged"], v.node_os_upgrade_channel))
+      )
+    ])
+    error_message = "must be one of: NodeImage, None, SecurityPatch, Unmanaged"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.service_mesh_profile == null || (contains(["Istio"], v.service_mesh_profile.mode))
+      )
+    ])
+    error_message = "must be one of: Istio"
   }
   validation {
     condition = alltrue([
@@ -935,6 +1159,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.kubernetes_clusters : (
+        v.sku_tier == null || (contains(["Free", "Premium", "Standard"], v.sku_tier))
+      )
+    ])
+    error_message = "must be one of: Free, Premium, Standard"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.support_plan == null || (contains(["AKSLongTermSupport", "KubernetesOfficial"], v.support_plan))
+      )
+    ])
+    error_message = "must be one of: AKSLongTermSupport, KubernetesOfficial"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
@@ -948,6 +1188,30 @@ EOT
     ])
     error_message = "must be between 8 and 123 characters"
   }
-  # Note: 86 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.windows_profile == null || (v.windows_profile.license == null || (contains(["Windows_Server"], v.windows_profile.license)))
+      )
+    ])
+    error_message = "must be one of: Windows_Server"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.node_provisioning_profile.mode == null || (contains(["Auto", "Manual"], v.node_provisioning_profile.mode))
+      )
+    ])
+    error_message = "must be one of: Auto, Manual"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.kubernetes_clusters : (
+        v.node_provisioning_profile.default_node_pools == null || (contains(["Auto", "None"], v.node_provisioning_profile.default_node_pools))
+      )
+    ])
+    error_message = "must be one of: Auto, None"
+  }
+  # Note: 53 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
